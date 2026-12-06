@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Know Use Like</title>
+<meta name="description" content="Independent, interactive test of whether three kinds of public evidence about Notion agree: search interest, developer use and App Store ratings. Not affiliated with Notion.">
+<style>
+/* Layout: headline, control bar, one shared timeline with a draggable marker (lanes), three linked panels, evidence card. */
+:root{
+  --bg:#f3f5f8; --card:#ffffff; --ink:#131c26; --muted:#566475; --line:#d6dde6; --soft:#ebeff4;
+  --accent:#0b5cad; --accent-ink:#ffffff; --warn:#8a5a00; --warn-bg:#fff3d6; --warn-line:#e0a030; --good:#00785a; --bad:#b4400a;
+  --c-notion:#D55E00; --c-jira:#0072B2; --c-confluence:#56B4E9; --c-trello:#009E73; --c-asana:#CC79A7;
+  --bar:#0072B2; --scrub:#131c26; --shadow:0 1px 2px rgba(19,28,38,.06),0 4px 14px rgba(19,28,38,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141a; --card:#171e26; --ink:#e8edf3; --muted:#9aa8b8; --line:#2c3743; --soft:#1f2832;
+  --accent:#6db3f2; --accent-ink:#0b1724; --warn:#f0c470; --warn-bg:#2b2412; --warn-line:#a87a22; --good:#4fd1a8; --bad:#ff9a5c;
+  --bar:#56B4E9; --scrub:#e8edf3; --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --card:#171e26; --ink:#e8edf3; --muted:#9aa8b8; --line:#2c3743; --soft:#1f2832;
+  --accent:#6db3f2; --accent-ink:#0b1724; --warn:#f0c470; --warn-bg:#2b2412; --warn-line:#a87a22; --good:#4fd1a8; --bad:#ff9a5c;
+  --bar:#56B4E9; --scrub:#e8edf3; --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.kicker{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;color:var(--muted);margin:0 0 6px}
+.kicker b{color:var(--ink)}
+.kicker button{margin-left:auto}
+h1,h2{font-size:clamp(22px,4.2vw,31px);line-height:1.18;margin:0 0 10px;text-wrap:balance;font-weight:750;letter-spacing:-.01em}
+h2{font-size:clamp(19px,3.4vw,25px)}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.sowhat{margin:8px 0 0;font-size:15.5px;max-width:70ch}
+.sowhat:before{content:"So what  ";font-weight:700;color:var(--accent);font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-right:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+.fig{border-bottom:1.5px dotted var(--muted);cursor:help;font-variant-numeric:tabular-nums}
+.fig:hover,.fig:focus-visible{border-bottom-color:var(--accent);background:var(--soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nbtn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13.5px;cursor:pointer;min-height:34px}
+.nbtn:hover{border-color:var(--accent)}
+/* agreement strip */
+#agree{display:grid;gap:8px;margin-top:14px}
+.arow{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.arow .nm{display:flex;align-items:center;gap:7px;font-weight:700}
+.arow .nm i{width:16px;border-top:3px var(--ls,solid) var(--c)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13.5px;background:var(--soft)}
+.pill b{font-weight:700}
+.pill.up{border-color:var(--good)}.pill.down{border-color:var(--bad)}.pill.flat{border-color:var(--muted)}.pill.nd{border-style:dashed;color:var(--muted)}
+.verdict{grid-column:1/-1;font-size:14px;color:var(--muted)}
+.verdict b{color:var(--ink)}
+/* control bar: one line on desktop */
+#bar{position:relative;z-index:30;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:14px;padding:6px 0}
+@media (min-width:760px){#bar{position:sticky;top:0}}
+.ctls{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+@media (min-width:900px){.ctls{flex-wrap:nowrap}}
+.sel{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);border-radius:9px;padding:0 4px 0 10px;min-height:34px;flex:0 0 auto}
+.sel>span{font-size:12.5px;color:var(--muted);font-weight:600}
+.sel i{display:inline-block;width:16px;border-top:3px var(--ls,solid) var(--c,var(--line))}
+.sel select{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:650;padding:5px 2px;min-height:30px;cursor:pointer}
+.sel select option{color:#131c26;background:#fff}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:4px 2px}
+.tg{border:1.5px solid var(--line);background:var(--card);border-radius:9px;padding:0 10px;min-height:34px;font-size:13.5px;cursor:pointer;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+.tg:hover{border-color:var(--accent)}
+.tg[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
+/* timeline */
+section{padding:28px 0 4px;scroll-margin-top:90px}
+#tl{position:relative;margin-top:10px}
+.tl-top{height:44px;position:relative}
+.hint{font-size:13px;color:var(--muted);margin:0;line-height:1.3}
+.lane{margin-top:6px}
+.lane[hidden]{display:none}
+.lhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 2px}
+.lhead h3{margin:0;font-size:13.5px;letter-spacing:.02em}
+.lhead h3 em{font-style:normal;color:var(--muted);font-weight:400}
+.lanebody svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;cursor:ew-resize}
+.lanebody text{font-family:inherit;fill:var(--ink)}
+.lanebody .ax{fill:var(--muted);font-size:12px}
+.lanebody .lab{font-size:12.5px}
+.lanebody .grid{stroke:var(--line)}
+.lanebody .gband{fill:var(--accent);opacity:0}
+.lanebody .gband.on{opacity:.12}
+.lanebody .cur{stroke:var(--ink);stroke-width:2}
+.lanebody .mk{cursor:pointer}
+
+.lanebody .cbtxt{font-size:11px;fill:var(--muted)}
+.lanebody .nodata{fill:var(--muted);font-size:13px}
+.limit>button{border:1px dashed var(--muted);background:none;color:var(--muted);border-radius:999px;padding:1px 10px;font-size:12px;cursor:pointer;min-height:26px}
+.limit>button:hover,.limit>button[aria-expanded="true"]{color:var(--ink);border-color:var(--warn-line);background:var(--warn-bg)}
+.lim-body{position:relative;z-index:6;display:none;background:var(--warn-bg);border-radius:10px;padding:8px 14px;font-size:13.5px;margin:4px 0}
+.lim-body.open{display:block}
+.lim-body ul{margin:0;padding-left:18px}.lim-body li{margin:2px 0}
+#scrub{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:5}
+#scrub:before{content:"";position:absolute;left:-1px;top:30px;bottom:0;width:2px;background:var(--scrub);opacity:.85}
+#handle{position:absolute;left:0;top:2px;transform:translateX(-50%);pointer-events:auto;cursor:ew-resize;background:var(--scrub);color:var(--bg);border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap;touch-action:none;min-height:30px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#handle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* panels */
+.panels{display:grid;gap:12px;grid-template-columns:1fr;margin-top:14px}
+@media (min-width:900px){.panels{grid-template-columns:repeat(3,1fr)}}
+.pn{display:flex;flex-direction:column;gap:8px}
+.pn h3{margin:0;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.col{border-top:3px solid var(--c);padding-top:6px}
+.col .who{font-weight:700;font-size:14px;margin-bottom:2px}
+.big{font-size:30px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
+.big small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px}
+.sub{font-size:13.5px;color:var(--muted);margin:3px 0 0}
+.sub b{color:var(--ink)}
+.nodata{font-size:14.5px;background:var(--soft);border:1px dashed var(--muted);border-radius:8px;padding:8px 10px;color:var(--ink)}
+.pn .nbtn{align-self:flex-start;margin-top:auto;font-size:12.5px;min-height:30px;padding:3px 10px}
+/* evidence card */
+#ev{position:fixed;z-index:70;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:62vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:14px 16px;display:none}
+#ev.open{display:block;animation:rise .18s ease}
+@media (min-width:900px){#ev{left:auto;right:20px;bottom:20px;width:410px}}
+@keyframes rise{from{transform:translateY(10px);opacity:.3}to{transform:none;opacity:1}}
+#ev h3{margin:0 34px 6px 0;font-size:16px}
+#ev dl{margin:0}
+#ev dt{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:10px}
+#ev dd{margin:2px 0 0;font-size:14px}
+#ev .x{position:absolute;right:8px;top:8px;border:0;background:var(--soft);border-radius:999px;width:30px;height:30px;cursor:pointer;font-size:16px}
+#ev .cant{background:var(--warn-bg);border-radius:8px;padding:6px 10px}
+#tip{position:fixed;left:0;top:0;z-index:90;pointer-events:none;background:#12161b;color:#f3f5f8;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:290px;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;transition:opacity .08s}
+#tip .r{display:flex;justify-content:space-between;gap:14px}
+#tip .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#tip .s{color:#aab6c4;font-size:12px}
+/* themes */
+.split{display:grid;gap:12px;grid-template-columns:1fr;margin-top:10px}
+@media (min-width:820px){.split{grid-template-columns:.8fr 1.2fr}}
+.themes{display:grid;gap:7px}
+.theme{display:grid;gap:3px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;width:100%}
+.theme[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--soft)}
+.theme .top{display:flex;justify-content:space-between;gap:8px;font-weight:650;font-size:14.5px}
+.theme .top span:last-child{font-weight:400;color:var(--muted);font-size:12.5px}
+.tr{position:relative;height:16px;border-left:2px solid var(--ink)}
+.tr .bar{position:absolute;left:0;top:1px;height:14px;border-radius:0 4px 4px 0;background:var(--bar)}
+.tr .base{position:absolute;top:-2px;bottom:-2px;border-left:2px dashed var(--ink);opacity:.6}
+.tr .val{position:absolute;top:0;font-size:12.5px;font-weight:650;line-height:16px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:6px 0}
+.stat{background:var(--soft);border-radius:9px;padding:7px 10px}
+.stat b{display:block;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--muted)}
+.vb{display:grid;grid-template-columns:24px 1fr;gap:4px;margin-top:14px}
+.vb-y{position:relative;height:150px;font-size:12px;color:var(--muted)}
+.vb-y span{position:absolute;right:4px;transform:translateY(50%)}
+.vb-plot{position:relative;height:150px;border-bottom:2px solid var(--ink)}
+.gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.vb-cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:0 2px}
+.vb-col{position:relative;outline-offset:2px}
+.vb-col.cur:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:var(--accent);opacity:.16;border-radius:3px}
+.vb-bar{position:absolute;left:12%;right:12%;bottom:0;background:var(--bar);border-radius:3px 3px 0 0}
+.vb-bar.low{background:repeating-linear-gradient(45deg,var(--bar) 0 3px,transparent 3px 6px);outline:1.5px solid var(--bar);outline-offset:-1.5px}
+.vb-v{position:absolute;left:0;right:0;text-align:center;font-size:11.5px;font-weight:650;transform:translateY(-100%);padding-bottom:1px}
+.vb-xl{display:grid;grid-template-columns:24px 1fr;gap:4px;margin-top:3px}
+.vb-xl>div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:0 2px;font-size:11.5px;text-align:center;line-height:1.25}
+.vb-xl small{display:block;color:var(--muted);font-size:10px;white-space:nowrap}
+.vb-xl .lown{color:var(--warn);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend .sq{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:5px;background:var(--bar)}
+.legend .sq.low{background:repeating-linear-gradient(45deg,var(--bar) 0 3px,transparent 3px 6px);outline:1.5px solid var(--bar);outline-offset:-1.5px}
+@media (max-width:520px){.vb-v{font-size:9.5px;letter-spacing:-.3px}.vb-xl>div{font-size:10px;gap:2px}.vb-cols{gap:2px}.vb-xl small{font-size:8.5px;letter-spacing:-.4px}}
+.aitxt{display:grid;grid-template-columns:24px 1fr;gap:4px;font-size:10.5px;color:var(--muted)}
+.aitxt>div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:0 2px;text-align:center}
+.note{font-size:13px;color:var(--muted)}
+.dim{opacity:.55}
+/* decide */
+.q{display:grid;gap:12px;grid-template-columns:1fr;margin-bottom:12px}
+@media (min-width:640px){.q{grid-template-columns:1fr 1fr}}
+.q .lbl{font-weight:650;font-size:14.5px;display:block;margin-bottom:6px}
+.q .lbl small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.q .seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}.q .seg button{flex:1;border:0;background:none;padding:5px 11px;font-size:14px;cursor:pointer;min-height:38px;color:var(--muted)}.q .seg button+button{border-left:1.5px solid var(--line)}.q .seg button:hover{background:var(--soft);color:var(--ink)}.q .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:650}.q .seg button[aria-pressed="true"]:hover{background:var(--accent);color:var(--accent-ink)}
+.matrix{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:13px;margin:8px 0}
+.matrix>div{padding:8px 10px;border-radius:8px;background:var(--soft);color:var(--muted)}
+.matrix .h{background:none;font-weight:650;color:var(--ink);padding:4px 6px}
+.matrix .on{background:var(--accent);color:var(--accent-ink);font-weight:650}
+.dest{display:grid;gap:10px;grid-template-columns:1fr;margin:12px 0}
+@media (min-width:720px){.dest{grid-template-columns:repeat(3,1fr)}}
+.d{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.d h4{margin:0 0 6px;font-size:14.5px}
+.d p{margin:6px 0 0;font-size:13.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:2px 8px}
+.tag.sup{background:var(--good);color:var(--accent-ink)}
+.tag.hold{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.tag.na{background:none;color:var(--muted);border:1px dashed var(--muted)}
+.next{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:14.5px}
+.next ul{margin:6px 0 0;padding-left:18px}.next li{margin:3px 0}
+.evl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.evl a{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);text-decoration:none;background:var(--card)}
+.limits ul{margin:0;padding-left:20px}.limits li{margin:6px 0}
+footer{margin:34px 0 60px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+footer p{margin:6px 0}
+code{font-size:12.5px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+<aside id="ev" role="dialog" aria-label="Evidence card" aria-live="polite" tabindex="-1"></aside>
+
+<header class="wrap top">
+  <p class="kicker"><b>Does Notion's attention turn into actual use?</b> <span>Independent analysis · not affiliated with Notion · public data</span><button class="nbtn" id="themeBtn" aria-label="Switch light or dark theme">◐ Theme</button></p>
+  <h1 data-html="main.head"></h1>
+  <p class="sowhat" data-html="main.so"></p>
+  <div id="agree" aria-live="polite"></div>
+</header>
+
+<div id="bar">
+  <div class="wrap ctls" role="group" aria-label="Controls">
+    <label class="sel" style="--c:var(--c-notion)" id="lblA"><span>Tool</span><i></i><select id="selA" aria-label="Tool"></select></label>
+    <label class="sel" id="lblB"><span>vs</span><i></i><select id="selB" aria-label="Compare with"></select></label>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="tg" data-t="scale" aria-pressed="false" title="Raw values, or each series divided by its own 2023 value (2023 = 100)">Scale: Raw</button>
+    <button class="tg" data-t="resp" aria-pressed="false" title="Stack Overflow respondents: professional developers, or all respondents">Respondents: Pro devs</button>
+    <button class="tg" data-t="wiki" aria-pressed="false" title="Show Wikipedia page views (secondary evidence)">Wikipedia: Off</button>
+    <button class="tg" data-t="season" aria-pressed="false" title="Shade each January, when search interest tends to spike">Seasonality: Off</button>
+  </div>
+</div>
+
+<main class="wrap">
+<section id="compare">
+  <span class="eyebrow">Do the three agree?</span>
+  <h2>Move the marker through time and read each layer</h2>
+  <p class="hint">Drag the marker, or click a chart to move it and open evidence for that point or bar. Shaded bands mark the only periods where two layers can be compared.</p>
+  <div id="tl" class="card">
+    <div class="tl-top"></div>
+    <div id="scrub"><button id="handle" role="slider" aria-label="Month marker" aria-orientation="horizontal"></button></div>
+
+    <div class="lane" id="lane-know"><div class="lhead"><h3>KNOW <em>· search interest, Google Trends US</em></h3><div class="limit" data-limit="know"></div></div><div class="lanebody"></div></div>
+    <div class="lane" id="lane-wiki" hidden><div class="lhead"><h3>WIKIPEDIA <em>· page views, secondary evidence</em></h3><div class="limit" data-limit="wiki"></div></div><div class="lanebody"></div></div>
+    <div class="lane" id="lane-use"><div class="lhead"><h3>USE <em>· Stack Overflow survey, % using regularly</em></h3><div class="limit" data-limit="use"></div></div><div class="lanebody"></div></div>
+    <div class="lane" id="lane-like"><div class="lhead"><h3>LIKE <em>· App Store average rating, Notion app</em></h3><div class="limit" data-limit="like"></div></div><div class="lanebody"></div></div>
+  </div>
+  <div class="panels" id="panels"></div>
+</section>
+
+<section id="themes">
+  <span class="eyebrow">Like · review themes</span>
+  <h2 data-html="themes.head"></h2>
+  <p class="sowhat" data-html="themes.so"></p>
+  <div id="themesNote"></div>
+  <div class="split">
+    <div class="card"><p class="note" style="margin:0 0 8px">Click a theme · average rating of reviews that mention it (0–5)</p><div class="themes" id="themeList" role="group" aria-label="Review themes"></div></div>
+    <div class="card" id="themePanel" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="decide">
+  <span class="eyebrow">Decision explorer</span>
+  <h2 data-html="decide.head"></h2>
+  <p class="sowhat" data-html="decide.so"></p>
+  <div class="card" style="margin-top:10px">
+    <div class="q">
+      <div><span class="lbl">Your activation rate<small>vs your own past cohorts or target</small></span><div class="seg" role="group" aria-label="Activation rate" id="qAct"><button data-ans="H" aria-pressed="false">Healthy</button><button data-ans="L" aria-pressed="false">Low</button></div></div>
+      <div><span class="lbl">Your 7-day retention<small>vs your own past cohorts or target</small></span><div class="seg" role="group" aria-label="7-day retention" id="qRet"><button data-ans="H" aria-pressed="false">Healthy</button><button data-ans="L" aria-pressed="false">Low</button></div></div>
+    </div>
+    <div class="matrix" id="matrix" aria-hidden="true"></div>
+    <div id="result" aria-live="polite"></div>
+    <p class="note" style="margin:10px 0 0">A rule of thumb built on public data about one company. It is not a forecast and has no budget numbers; "healthy" and "low" are yours to define.</p>
+  </div>
+</section>
+
+<section id="limits" class="limits">
+  <span class="eyebrow">Limits</span>
+  <h2 data-html="limits.head"></h2>
+  <p class="sowhat" data-html="limits.so"></p>
+  <div class="card" style="margin-top:10px"><ul>
+    <li><b>Non-developer users.</b> The use layer covers developers only; Notion's audience is wider.</li>
+    <li><b>Conversion rate.</b> Nothing here shows how many searchers or reviewers became active users.</li>
+    <li><b>The review sample.</b> iPhone, US, the latest 500 reviews: it skews to strong opinions and excludes other platforms.</li>
+    <li><b>Keyword tags.</b> They mean "mentioned", not "complained about".</li>
+    <li><b>Causation.</b> The layers cover different periods and populations; nothing here shows why any of them moved.</li>
+  </ul></div>
+</section>
+
+<footer>
+  <p><b>Not affiliated with Notion.</b> Independent analysis of public data; no Notion logo or branding is used. Hover any dotted figure for its source and definition.</p>
+  <p>Sources: Google Trends (US, monthly; partial month <span id="fPartial"></span> excluded) · English Wikipedia pageviews (Notion from <span id="fWiki"></span>) · App Store aggregates for the latest 500 US iPhone reviews, 22 Feb – 16 Nov 2026 · Stack Overflow Developer Survey 2023–2025 (<code>StackExchange/Survey</code>, <code>technology.json</code>, key <code>OfficeStackAsync</code>, datasets <code>_prof</code> and all respondents).</p>
+  <p id="checks"></p>
+</footer>
+</main>
+
+<script>
+"use strict";
+const D = {"tools":["Notion","Jira","Confluence","Trello","Asana"],"partial":"2026-11","wikiStart":"2021-07","trends":{"months":["2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"series":{"Notion":[18,17,41,33,33,36,35,38,40,63,52,42,43,46,73,56,57,52,50,51,50,60,56,51,45,46,72,59,51,48,47,45,50,62,59,50,46,51,63,54,52,56,58,64,78,86,71,61,66,68,85,87,100,80,67,79,70,63,59,48],"Jira":[41,39,47,52,53,64,59,63,60,66,60,60,54,44,54,62,61,54,55,57,55,61,57,56,51,44,61,64,58,61,58,55,55,56,51,55,47,42,56,60,57,59,55,62,63,57,60,59,47,38,48,61,60,53,50,62,52,39,42,37],"Confluence":[13,13,18,20,20,22,22,26,24,24,22,21,21,17,21,24,22,21,21,22,20,22,21,21,19,16,21,23,21,22,22,19,20,21,20,20,17,15,20,21,20,22,21,22,23,23,21,22,18,16,18,21,23,21,20,24,21,16,16,15],"Trello":[24,23,36,39,34,38,36,35,35,33,28,27,25,23,30,30,25,31,27,28,34,36,31,24,24,23,26,27,28,30,28,26,30,26,24,24,20,23,23,27,26,25,28,27,27,31,25,22,21,21,24,22,27,26,21,23,21,18,17,16],"Asana":[13,27,34,23,22,28,25,27,26,27,25,26,25,20,27,28,27,24,25,27,24,26,26,26,23,22,28,29,26,28,27,26,26,27,25,24,22,21,27,30,28,26,24,28,30,26,27,33,23,17,22,23,24,24,21,23,22,18,19,17]},"idx":{"Notion":[33.38485316846986,31.530139103554873,76.0432766615147,61.205564142194746,61.205564142194746,66.76970633693972,64.91499227202473,70.47913446676971,74.1885625965997,116.84698608964452,96.4451313755796,77.89799072642968,79.75270479134467,85.31684698608964,135.39412673879445,103.86398763523957,105.71870170015455,96.4451313755796,92.73570324574962,94.5904173106646,92.73570324574962,111.28284389489953,103.86398763523957,94.5904173106646,83.46213292117466,85.31684698608964,133.53941267387944,109.42812982998456,94.5904173106646,89.02627511591963,87.17156105100464,83.46213292117466,92.73570324574962,114.99227202472953,109.42812982998456,92.73570324574962,85.31684698608964,94.5904173106646,116.84698608964452,100.1545595054096,96.4451313755796,103.86398763523957,107.57341576506956,118.70170015455952,144.6676970633694,159.50540958268934,131.68469860896445,113.13755795981453,122.41112828438949,126.1205564142195,157.65069551777435,161.36012364760433,185.47140649149924,148.3771251931994,124.26584234930449,146.5224111282844,129.82998454404947,116.84698608964452,109.42812982998456,89.02627511591963],"Jira":[73.7631184407796,70.16491754122937,84.55772113943029,93.55322338830584,95.35232383808095,115.1424287856072,106.14692653673163,113.34332833583207,107.94602698650675,118.74062968515742,107.94602698650675,107.94602698650675,97.15142428785607,79.16041979010494,97.15142428785607,111.54422788605696,109.74512743628186,97.15142428785607,98.95052473763118,102.5487256371814,98.95052473763118,109.74512743628186,102.5487256371814,100.7496251874063,91.75412293853074,79.16041979010494,109.74512743628186,115.1424287856072,104.34782608695652,109.74512743628186,104.34782608695652,98.95052473763118,98.95052473763118,100.7496251874063,91.75412293853074,98.95052473763118,84.55772113943029,75.56221889055472,100.7496251874063,107.94602698650675,102.5487256371814,106.14692653673163,98.95052473763118,111.54422788605696,113.34332833583207,102.5487256371814,107.94602698650675,106.14692653673163,84.55772113943029,68.36581709145428,86.3568215892054,109.74512743628186,107.94602698650675,95.35232383808095,89.95502248875562,111.54422788605696,93.55322338830584,70.16491754122937,75.56221889055472,66.56671664167916],"Confluence":[62.4,62.4,86.4,96.00000000000001,96.00000000000001,105.60000000000001,105.60000000000001,124.8,115.20000000000002,115.20000000000002,105.60000000000001,100.8,100.8,81.60000000000001,100.8,115.20000000000002,105.60000000000001,100.8,100.8,105.60000000000001,96.00000000000001,105.60000000000001,100.8,100.8,91.2,76.8,100.8,110.4,100.8,105.60000000000001,105.60000000000001,91.2,96.00000000000001,100.8,96.00000000000001,96.00000000000001,81.60000000000001,72.00000000000001,96.00000000000001,100.8,96.00000000000001,105.60000000000001,100.8,105.60000000000001,110.4,110.4,100.8,105.60000000000001,86.4,76.8,86.4,100.8,110.4,100.8,96.00000000000001,115.20000000000002,100.8,76.8,76.8,72.00000000000001],"Trello":[83.96501457725948,80.466472303207,125.94752186588923,136.44314868804665,118.95043731778425,132.94460641399417,125.94752186588923,122.44897959183673,122.44897959183673,115.4518950437318,97.9591836734694,94.46064139941691,87.46355685131195,80.466472303207,104.95626822157436,104.95626822157436,87.46355685131195,108.45481049562682,94.46064139941691,97.9591836734694,118.95043731778425,125.94752186588923,108.45481049562682,83.96501457725948,83.96501457725948,80.466472303207,90.96209912536443,94.46064139941691,97.9591836734694,104.95626822157436,97.9591836734694,90.96209912536443,104.95626822157436,90.96209912536443,83.96501457725948,83.96501457725948,69.97084548104957,80.466472303207,80.466472303207,94.46064139941691,90.96209912536443,87.46355685131195,97.9591836734694,94.46064139941691,94.46064139941691,108.45481049562682,87.46355685131195,76.96793002915452,73.46938775510205,73.46938775510205,83.96501457725948,76.96793002915452,94.46064139941691,90.96209912536443,73.46938775510205,80.466472303207,73.46938775510205,62.973760932944614,59.475218658892125,55.97667638483965],"Asana":[51.147540983606554,106.2295081967213,133.7704918032787,90.49180327868852,86.55737704918033,110.16393442622949,98.36065573770492,106.2295081967213,102.29508196721311,106.2295081967213,98.36065573770492,102.29508196721311,98.36065573770492,78.68852459016394,106.2295081967213,110.16393442622949,106.2295081967213,94.42622950819671,98.36065573770492,106.2295081967213,94.42622950819671,102.29508196721311,102.29508196721311,102.29508196721311,90.49180327868852,86.55737704918033,110.16393442622949,114.09836065573771,102.29508196721311,110.16393442622949,106.2295081967213,102.29508196721311,102.29508196721311,106.2295081967213,98.36065573770492,94.42622950819671,86.55737704918033,82.62295081967213,106.2295081967213,118.0327868852459,110.16393442622949,102.29508196721311,94.42622950819671,110.16393442622949,118.0327868852459,102.29508196721311,106.2295081967213,129.83606557377047,90.49180327868852,66.88524590163935,86.55737704918033,90.49180327868852,94.42622950819671,94.42622950819671,82.62295081967213,90.49180327868852,86.55737704918033,70.81967213114754,74.75409836065573,66.88524590163935]}},"annual":{"Notion":{"2022":41.833333333333336,"2023":53.916666666666664,"2024":53.333333333333336,"2025":64.75},"Jira":{"2022":56.833333333333336,"2023":55.583333333333336,"2024":55.25,"2025":56.083333333333336},"Confluence":{"2022":21.416666666666668,"2023":20.833333333333332,"2024":20.083333333333332,"2025":20.75},"Trello":{"2022":32.416666666666664,"2023":28.583333333333332,"2024":26.0,"2025":25.25},"Asana":{"2022":25.666666666666668,"2023":25.416666666666668,"2024":25.75,"2025":26.583333333333332}},"ymeta":{"Notion":{"2021":{"avg":17.5,"n":2},"2022":{"avg":41.833333333333336,"n":12},"2023":{"avg":53.916666666666664,"n":12},"2024":{"avg":53.333333333333336,"n":12},"2025":{"avg":64.75,"n":12},"2026":{"avg":73.8,"n":10}},"Jira":{"2021":{"avg":40.0,"n":2},"2022":{"avg":56.833333333333336,"n":12},"2023":{"avg":55.583333333333336,"n":12},"2024":{"avg":55.25,"n":12},"2025":{"avg":56.083333333333336,"n":12},"2026":{"avg":50.4,"n":10}},"Confluence":{"2021":{"avg":13.0,"n":2},"2022":{"avg":21.416666666666668,"n":12},"2023":{"avg":20.833333333333332,"n":12},"2024":{"avg":20.083333333333332,"n":12},"2025":{"avg":20.75,"n":12},"2026":{"avg":19.5,"n":10}},"Trello":{"2021":{"avg":23.5,"n":2},"2022":{"avg":32.416666666666664,"n":12},"2023":{"avg":28.583333333333332,"n":12},"2024":{"avg":26.0,"n":12},"2025":{"avg":25.25,"n":12},"2026":{"avg":21.5,"n":10}},"Asana":{"2021":{"avg":20.0,"n":2},"2022":{"avg":25.666666666666668,"n":12},"2023":{"avg":25.416666666666668,"n":12},"2024":{"avg":25.75,"n":12},"2025":{"avg":26.583333333333332,"n":12},"2026":{"avg":21.3,"n":10}}},"base":{"Notion":53.916666666666664,"Jira":55.583333333333336,"Confluence":20.833333333333332,"Trello":28.583333333333332,"Asana":25.416666666666668},"knowChg":{"Notion":20.092735703245744,"Jira":0.8995502248875464,"Confluence":-0.39999999999998925,"Trello":-11.661807580174921,"Asana":4.590163934426217},"season":{"Notion":{"jan":66.8,"other":54.63636363636363,"nJan":5,"nOther":55,"ratio":1.2226289517470883},"Jira":{"jan":53.2,"other":54.6,"nJan":5,"nOther":55,"ratio":0.9743589743589743},"Confluence":{"jan":19.6,"other":20.363636363636363,"nJan":5,"nOther":55,"ratio":0.9625000000000001},"Trello":{"jan":27.8,"other":26.727272727272727,"nJan":5,"nOther":55,"ratio":1.0401360544217688},"Asana":{"jan":27.6,"other":24.654545454545456,"nJan":5,"nOther":55,"ratio":1.1194690265486726}},"wiki":{"months":["2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"series":{"Notion":[null,null,null,null,null,null,33629,38792,37979,34563,28725,24695,37034,34120,34715,32764,28924,30101,27410,34455,29526,29377,31631,27401,37793,38443,41784,33265,34790,30819,34759,38387,37035,40128,33511,32816,44391,38002,37753,38855,32491,23183,24734,27568,26171,25557,29814,27201,29322,23961,31363,20381,20424,19585,17148,17606,17137,18851,24599,16601,20920,19044,20292,17066,20801,15576,13859,10969,11667,13608],"Jira":[30030,33176,38114,32928,27686,28971,39587,38876,39167,40300,37350,31001,37895,36970,37269,35437,37590,38121,35370,37353,34428,34270,36315,27013,32299,31420,35988,28259,30779,29568,28461,27498,26800,28217,24913,21081,38176,27959,29493,30795,32252,27981,31223,28237,27531,30073,26255,23259,28900,29847,31784,22884,20950,17694,18721,20364,21575,20880,16633,14367,15549,15637,17503,15210,15582,13149,14010,12888,17839,14607]},"idx":{"Notion":[null,null,null,null,null,null,93.08421562521625,107.37526814753305,105.12490485087538,95.66950384056466,79.51006850736974,68.35513113279357,102.50916891564597,94.44329112172169,96.09023596982908,90.68991765275759,80.06089543976196,83.3188014670265,75.87018199432565,95.37056259082416,81.72721610961179,81.31478790395128,87.55380250501695,75.84527022351394,104.6100615874334,106.40924503494568,115.65704795515882,92.07667289460937,96.29783405992664,85.30620718289393,96.21202684935298,106.25423846100617,102.5119368901806,111.07328212580445,92.7575946301294,90.83385232855858,122.87315756695038,105.18856826517195,104.49934260604803,107.549650543215,89.93426060480245,64.16995363642654,68.46308213964431,76.30752197079786,72.44066154591377,70.74112518164833,82.52439277558646,75.29167531658709,81.16254930454639,66.32343782437201,86.81198532973497,56.41408899038128,56.53311189537056,54.210781260812404,47.46522731990866,48.73295965677116,47.43477960002768,52.17908795239084,68.08940557746868,45.95114524946371,57.90602726454917,52.713307037575255,56.16773925679883,47.23825340806865,57.57663829492768,43.11397135146356,38.3613590754965,30.361912670403434,32.293958895578164,37.666597467303305],"Jira":[104.36656308014007,115.30020302186902,132.4617777301518,114.43830133542632,96.22020197924601,100.68610386262864,137.5810566984184,135.11004016994755,136.12138448750736,140.0590240469412,129.80656447030407,107.74118621536537,131.70066293446246,128.48590866043216,129.5250562581998,123.15810509060685,130.64066287653898,132.48610560033364,122.92525261886627,129.816990700382,119.65141637439433,119.10230159028971,126.20951509341613,93.88125103176236,112.25226842908572,109.19738301625044,125.0730560149211,98.2116119241318,106.96964518959811,102.76092364813792,98.9136447493795,95.56682489436203,93.1409886962289,98.0656447030407,86.58288997720712,73.26511875765677,132.67725315176247,97.1689889163382,102.50026789618951,107.02525175001377,112.08892415786471,97.24544793690973,108.51272724113264,98.13515290356027,95.68151342521932,104.51600571125714,91.24689023207051,80.83456179423835,100.43934975078415,103.73056304538596,110.4624322657067,79.53128303449634,72.80984004425356,61.49390499966694,65.06315109634706,70.77324976903004,74.98197131049024,72.56656134243505,57.80649496210355,49.93121584323584,54.03915049394266,54.344986576228784,60.83010168470502,52.860986495135876,54.15383902479994,45.6981664315938,48.69049446396145,44.79108441481336,61.997839453433855,50.76531424947073]},"chg":{"Notion":-40.72428666989597,"Jira":-23.36749854467205}},"so":{"all":{"n":{"2023":71878,"2024":49931,"2025":30065},"count":{"Notion":{"2023":12793,"2024":9082,"2025":4957},"Jira":{"2023":37642,"2024":25677,"2025":13954},"Confluence":{"2023":24551,"2024":15779,"2025":9853},"Trello":{"2023":13919,"2024":9486,"2025":4125},"Asana":{"2023":3624,"2024":2323,"2025":1312}},"pct":{"Notion":{"2023":17.8,"2024":18.2,"2025":16.5},"Jira":{"2023":52.4,"2024":51.4,"2025":46.4},"Confluence":{"2023":34.2,"2024":31.6,"2025":32.8},"Trello":{"2023":19.4,"2024":19.0,"2025":13.7},"Asana":{"2023":5.0,"2024":4.7,"2025":4.4}},"idx":{"Notion":{"2023":100.0,"2024":102.24719101123594,"2025":92.69662921348313},"Jira":{"2023":100.0,"2024":98.09160305343512,"2025":88.54961832061069},"Confluence":{"2023":100.0,"2024":92.39766081871345,"2025":95.906432748538},"Trello":{"2023":100.0,"2024":97.93814432989691,"2025":70.61855670103093},"Asana":{"2023":100.0,"2024":94.0,"2025":88.00000000000001}},"pp":{"Notion":-1.3000000000000007,"Jira":-6.0,"Confluence":-1.4000000000000057,"Trello":-5.699999999999999,"Asana":-0.5999999999999996},"rel":{"Notion":-7.303370786516861,"Jira":-11.45038167938931,"Confluence":-4.093567251462005,"Trello":-29.381443298969067,"Asana":-11.99999999999999}},"prof":{"n":{"2023":58928,"2024":40103,"2025":23683},"count":{"Notion":{"2023":10508,"2024":7271,"2025":4084},"Jira":{"2023":34195,"2024":23052,"2025":12345},"Confluence":{"2023":22235,"2024":14136,"2025":8641},"Trello":{"2023":11241,"2024":7588,"2025":3301},"Asana":{"2023":3103,"2024":1943,"2025":1057}},"pct":{"Notion":{"2023":17.8,"2024":18.1,"2025":17.2},"Jira":{"2023":58.0,"2024":57.5,"2025":52.1},"Confluence":{"2023":37.7,"2024":35.3,"2025":36.5},"Trello":{"2023":19.1,"2024":18.9,"2025":13.9},"Asana":{"2023":5.3,"2024":4.9,"2025":4.5}},"idx":{"Notion":{"2023":100.0,"2024":101.68539325842696,"2025":96.62921348314606},"Jira":{"2023":100.0,"2024":99.13793103448276,"2025":89.82758620689656},"Confluence":{"2023":100.0,"2024":93.6339522546419,"2025":96.81697612732096},"Trello":{"2023":100.0,"2024":98.95287958115182,"2025":72.77486910994764},"Asana":{"2023":100.0,"2024":92.45283018867926,"2025":84.90566037735849}},"pp":{"Notion":-0.6000000000000014,"Jira":-5.899999999999999,"Confluence":-1.2000000000000028,"Trello":-5.200000000000001,"Asana":-0.7999999999999998},"rel":{"Notion":-3.370786516853941,"Jira":-10.172413793103441,"Confluence":-3.183023872679047,"Trello":-27.225130890052363,"Asana":-15.094339622641506}}},"years":[2023,2024,2025],"app":{"months":[{"m":"2026-02","label":"2026-02(from 22nd)","n":23,"avg":3.04,"low":43,"ai":5,"lowN":true},{"m":"2026-03","label":"2026-03","n":83,"avg":2.9,"low":46,"ai":27,"lowN":false},{"m":"2026-04","label":"2026-04","n":62,"avg":2.95,"low":50,"ai":20,"lowN":false},{"m":"2026-05","label":"2026-05","n":80,"avg":3.4,"low":40,"ai":17,"lowN":false},{"m":"2026-06","label":"2026-06","n":62,"avg":3.76,"low":27,"ai":13,"lowN":false},{"m":"2026-07","label":"2026-07","n":57,"avg":3.42,"low":35,"ai":18,"lowN":false},{"m":"2026-08","label":"2026-08","n":39,"avg":2.92,"low":51,"ai":10,"lowN":true},{"m":"2026-09","label":"2026-09","n":44,"avg":2.61,"low":50,"ai":10,"lowN":false},{"m":"2026-10","label":"2026-10","n":32,"avg":2.44,"low":66,"ai":11,"lowN":true},{"m":"2026-11","label":"2026-11(to 16th)","n":18,"avg":2.22,"low":72,"ai":4,"lowN":true}],"themes":[{"key":"mentions_performance_or_bugs","name":"Performance / bugs","n":122,"avg":2.07,"low":69,"share":24.4,"cmp":{"n":378,"avg":3.41,"low":37}},{"key":"mentions_ai","name":"AI","n":135,"avg":2.41,"low":59,"share":27.0,"cmp":{"n":365,"avg":3.33,"low":40}},{"key":"mentions_ui_navigation","name":"UI / navigation","n":38,"avg":2.21,"low":66,"share":7.6,"cmp":null},{"key":"mentions_price","name":"Price","n":29,"avg":2.34,"low":59,"share":5.800000000000001,"cmp":null}],"all":{"n":500,"avg":3.08,"low":45}},"coverage":{"know":{"from":"2021-11","to":"2026-10"},"wiki":{"from":"2021-07","to":"2026-10"},"useYears":[2023,2024,2025],"useFrom":"2023-01","useTo":"2025-12","like":{"from":"2026-02","to":"2026-11","fullTo":"2026-10"},"knowUse":36,"knowLike":9,"useLike":0,"allThree":0,"missingYears":[2021,2022,2026]},"facts":{"attnChg":20.092735703245744,"useRel":-3.370786516853941,"usePp":-0.6000000000000014,"attnIdx25":120.09273570324575,"useIdx25":96.62921348314606,"gap":23.46352222009969,"peak":{"m":"2026-03","v":100},"latest":{"m":"2026-10","v":48},"latestPrev":61,"allDownLatest":true,"lowN":40,"cutMonth":10,"jun":3.76,"oct":2.44,"allAvg":3.08,"allN":500,"allLow":45,"defaultMarker":"2026-03"},"text":{"main":{"head":"Notion search interest rose <span class=\"fig\" tabindex=\"0\" data-def=\"trend_chg\">20%<\/span>, developer use stayed flat, ratings fell: the layers disagree.","so":"They cover different periods and populations, so this suggests a mismatch, not a cause."},"themes":{"head":"Performance or bugs appear in <span class=\"fig\" tabindex=\"0\" data-def=\"theme_share\">24%<\/span> of reviews and average <span class=\"fig\" tabindex=\"0\" data-def=\"theme_avg\">2.07<\/span> stars.","so":"Price appears in <span class=\"fig\" tabindex=\"0\" data-def=\"theme_share\">6%<\/span>, which suggests product experience is the bigger theme."},"decide":{"head":"Check your own activation and 7-day retention before choosing where to spend.","so":"A rule of thumb from public data, not a forecast."},"limits":{"head":"What this data cannot tell you.","so":"Treat it as a prompt to check your own funnel, not as an answer."},"cov":{"head":"No period has search, survey and review data together.","so":"Search interest runs Nov 2021 to Oct 2026. The survey has 2023–2025 only. App Store reviews run Feb 2026 to Oct 2026 (plus part of Nov 2026). Search and survey overlap for 36 months, search and reviews for 9 months, survey and reviews for none, so the layers are read side by side, not matched month to month.","checked":"Also checked, not plotted: the 2022 survey has a similar question, but Trello reads 31.6% in 2022 and 19.1% in 2023 while Notion moves from 19.4% to 17.8%, so it is not joined to the series. The 2026 technology file does not include this question; it asks about knowledge-management platforms instead."}},"defs":{"trend_idx":["Search interest index","Google Trends, US, monthly (google_trends_us_5y.csv)","Relative search interest, 0–100, inside one query of five tools. 100 = the highest tool-month (Notion, Mar 2026). It is not a count of searches."],"trend_avg":["Yearly average","Google Trends, US, monthly (google_trends_us_5y.csv)","Mean of the complete monthly index values in that calendar year. The partial month Nov 2026 is excluded."],"trend_chg":["Change in yearly average","Google Trends, US, monthly (google_trends_us_5y.csv)","Percent change between the 2023 and 2025 yearly averages."],"idx2023":["Indexed value","Computed from the source above","The series value divided by that tool's own 2023 average (search, views) or 2023 survey share, times 100."],"season":["January vs other months","Google Trends, US, monthly (google_trends_us_5y.csv)","Mean index in Januaries compared with the mean in all other complete months, same tool."],"wiki_views":["Wikipedia page views","English Wikipedia pageviews (wikipedia_pageviews_monthly.csv)","Monthly views of the tool's English Wikipedia page. Secondary evidence: Jira's views fall too, which suggests a site-wide trend."],"so_pct":["Survey share","Stack Overflow Developer Survey 2023–2025 (github.com/StackExchange/Survey, technology.json, key OfficeStackAsync)","Share of respondents who said they used the tool regularly in the past year (multiple answers allowed)."],"so_n":["Survey sample size","Stack Overflow Developer Survey 2023–2025 (github.com/StackExchange/Survey, technology.json, key OfficeStackAsync)","Respondents to the question that year, for the selected group (professional developers or all respondents)."],"so_chg":["Survey change","Stack Overflow Developer Survey 2023–2025 (github.com/StackExchange/Survey, technology.json, key OfficeStackAsync)","Difference between the 2025 and 2023 shares, in percentage points (pp); relative change is shown where noted."],"app_avg":["Average star rating","App Store aggregates, latest 500 US iPhone reviews (appstore_*.csv)","Mean star rating of the reviews posted that month, among the latest 500 US iPhone reviews (22 Feb – 16 Nov 2026)."],"app_n":["Reviews in month (n)","App Store aggregates, latest 500 US iPhone reviews (appstore_*.csv)","Number of those 500 reviews posted in the month. Months under 40 are low confidence."],"app_low":["Share of 1–2 star reviews","App Store aggregates, latest 500 US iPhone reviews (appstore_*.csv)","Percent of the month's (or group's) reviews rated 1 or 2 stars."],"theme_share":["Share of reviews mentioning the theme","App Store aggregates, latest 500 US iPhone reviews (appstore_*.csv)","Tagged reviews divided by all 500. A keyword tag means \"mentioned\", not \"complained about\"."],"theme_avg":["Average rating of tagged reviews","App Store aggregates, latest 500 US iPhone reviews (appstore_*.csv)","Mean star rating of reviews carrying the keyword tag."],"gap":["Gap in index points","Computed from Google Trends and the survey","Notion's 2025 search average and its 2025 survey share, each indexed to its own 2023 value = 100, subtracted."]},"raw":{"google_trends_us_5y.csv":"\"Time\",\"Notion\",\"Jira\",\"Confluence\",\"Trello\",\"Asana, Inc.\"\n\"2021-11-01\",18,41,13,24,13\n\"2021-12-01\",17,39,13,23,27\n\"2022-01-01\",41,47,18,36,34\n\"2022-02-01\",33,52,20,39,23\n\"2022-03-01\",33,53,20,34,22\n\"2022-04-01\",36,64,22,38,28\n\"2022-05-01\",35,59,22,36,25\n\"2022-06-01\",38,63,26,35,27\n\"2022-07-01\",40,60,24,35,26\n\"2022-08-01\",63,66,24,33,27\n\"2022-09-01\",52,60,22,28,25\n\"2022-10-01\",42,60,21,27,26\n\"2022-11-01\",43,54,21,25,25\n\"2022-12-01\",46,44,17,23,20\n\"2023-01-01\",73,54,21,30,27\n\"2023-02-01\",56,62,24,30,28\n\"2023-03-01\",57,61,22,25,27\n\"2023-04-01\",52,54,21,31,24\n\"2023-05-01\",50,55,21,27,25\n\"2023-06-01\",51,57,22,28,27\n\"2023-07-01\",50,55,20,34,24\n\"2023-08-01\",60,61,22,36,26\n\"2023-09-01\",56,57,21,31,26\n\"2023-10-01\",51,56,21,24,26\n\"2023-11-01\",45,51,19,24,23\n\"2023-12-01\",46,44,16,23,22\n\"2024-01-01\",72,61,21,26,28\n\"2024-02-01\",59,64,23,27,29\n\"2024-03-01\",51,58,21,28,26\n\"2024-04-01\",48,61,22,30,28\n\"2024-05-01\",47,58,22,28,27\n\"2024-06-01\",45,55,19,26,26\n\"2024-07-01\",50,55,20,30,26\n\"2024-08-01\",62,56,21,26,27\n\"2024-09-01\",59,51,20,24,25\n\"2024-10-01\",50,55,20,24,24\n\"2024-11-01\",46,47,17,20,22\n\"2024-12-01\",51,42,15,23,21\n\"2025-01-01\",63,56,20,23,27\n\"2025-02-01\",54,60,21,27,30\n\"2025-03-01\",52,57,20,26,28\n\"2025-04-01\",56,59,22,25,26\n\"2025-05-01\",58,55,21,28,24\n\"2025-06-01\",64,62,22,27,28\n\"2025-07-01\",78,63,23,27,30\n\"2025-08-01\",86,57,23,31,26\n\"2025-09-01\",71,60,21,25,27\n\"2025-10-01\",61,59,22,22,33\n\"2025-11-01\",66,47,18,21,23\n\"2025-12-01\",68,38,16,21,17\n\"2026-01-01\",85,48,18,24,22\n\"2026-02-01\",87,61,21,22,23\n\"2026-03-01\",100,60,23,27,24\n\"2026-04-01\",80,53,21,26,24\n\"2026-05-01\",67,50,20,21,21\n\"2026-06-01\",79,62,24,23,23\n\"2026-07-01\",70,52,21,21,22\n\"2026-08-01\",63,39,16,18,18\n\"2026-09-01\",59,42,16,17,19\n\"2026-10-01\",48,37,15,16,17\n\"2026-11-01\",45,34,14,16,17","wikipedia_pageviews_monthly.csv":"month,Notion_(productivity_software),Jira_(software)\n2021-01,,30030\n2021-02,,33176\n2021-03,,38114\n2021-04,,32928\n2021-05,11572,27686\n2021-06,12292,28971\n2021-07,33629,39587\n2021-08,38792,38876\n2021-09,37979,39167\n2021-10,34563,40300\n2021-11,28725,37350\n2021-12,24695,31001\n2022-01,37034,37895\n2022-02,34120,36970\n2022-03,34715,37269\n2022-04,32764,35437\n2022-05,28924,37590\n2022-06,30101,38121\n2022-07,27410,35370\n2022-08,34455,37353\n2022-09,29526,34428\n2022-10,29377,34270\n2022-11,31631,36315\n2022-12,27401,27013\n2023-01,37793,32299\n2023-02,38443,31420\n2023-03,41784,35988\n2023-04,33265,28259\n2023-05,34790,30779\n2023-06,30819,29568\n2023-07,34759,28461\n2023-08,38387,27498\n2023-09,37035,26800\n2023-10,40128,28217\n2023-11,33511,24913\n2023-12,32816,21081\n2024-01,44391,38176\n2024-02,38002,27959\n2024-03,37753,29493\n2024-04,38855,30795\n2024-05,32491,32252\n2024-06,23183,27981\n2024-07,24734,31223\n2024-08,27568,28237\n2024-09,26171,27531\n2024-10,25557,30073\n2024-11,29814,26255\n2024-12,27201,23259\n2025-01,29322,28900\n2025-02,23961,29847\n2025-03,31363,31784\n2025-04,20381,22884\n2025-05,20424,20950\n2025-06,19585,17694\n2025-07,17148,18721\n2025-08,17606,20364\n2025-09,17137,21575\n2025-10,18851,20880\n2025-11,24599,16633\n2025-12,16601,14367\n2026-01,20920,15549\n2026-02,19044,15637\n2026-03,20292,17503\n2026-04,17066,15210\n2026-05,20801,15582\n2026-06,15576,13149\n2026-07,13859,14010\n2026-08,10969,12888\n2026-09,11667,17839\n2026-10,13608,14607\n","appstore_review_summary.csv":"group,n,avg_rating,pct_1_2_star\nall_reviews_2026-02-22_to_2026-11-16,500,3.08,45\nmentions_ai,135,2.41,59\nno_ai_mention,365,3.33,40\nmentions_performance_or_bugs,122,2.07,69\nno_performance_mention,378,3.41,37\nmentions_price,29,2.34,59\nmentions_ui_navigation,38,2.21,66\n","appstore_reviews_by_month.csv":"month,n,avg_rating,pct_1_2_star,reviews_mentioning_ai\n2026-02(from 22nd),23,3.04,43,5\n2026-03,83,2.90,46,27\n2026-04,62,2.95,50,20\n2026-05,80,3.40,40,17\n2026-06,62,3.76,27,13\n2026-07,57,3.42,35,18\n2026-08,39,2.92,51,10\n2026-09,44,2.61,50,10\n2026-10,32,2.44,66,11\n2026-11(to 16th),18,2.22,72,4\n","stackoverflow_survey_collab_tools.csv":"group,year,n_respondents,Notion,Jira,Confluence,Trello,Asana\nprofessional_developers,2023,58928,17.8,58.0,37.7,19.1,5.3\nprofessional_developers,2024,40103,18.1,57.5,35.3,18.9,4.9\nprofessional_developers,2025,23683,17.2,52.1,36.5,13.9,4.5\nall_respondents,2023,71878,17.8,52.4,34.2,19.4,5.0\nall_respondents,2024,49931,18.2,51.4,31.6,19.0,4.7\nall_respondents,2025,30065,16.5,46.4,32.8,13.7,4.4\n"},"checks":{"monthsSumTo500":true,"weightedAvg":3.08,"aiSumOk":true}};
+
+/* ================= helpers ================= */
+const TOOLS = D.tools;
+const ST = {
+  Notion:{c:"var(--c-notion)",hex:"#D55E00",dash:"",ls:"solid",w:3},
+  Jira:{c:"var(--c-jira)",hex:"#0072B2",dash:"",ls:"solid",w:2.2},
+  Confluence:{c:"var(--c-confluence)",hex:"#56B4E9",dash:"7 4",ls:"dashed",w:2.2},
+  Trello:{c:"var(--c-trello)",hex:"#009E73",dash:"2 3",ls:"dotted",w:2.4},
+  Asana:{c:"var(--c-asana)",hex:"#CC79A7",dash:"10 3 2 3",ls:"dashed",w:2.2}
+};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const f1=x=>x.toFixed(1), f2=x=>x.toFixed(2), f0=x=>String(Math.round(x)), fi=x=>Math.round(x).toLocaleString("en-US");
+const mi=ym=>{const [y,m]=ym.split("-").map(Number);return y*12+m-1};
+const miLabel=i=>MON[i%12]+" "+Math.floor(i/12);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sg=(x,nd=0)=>(x>=0?"+":"−")+Math.abs(x).toFixed(nd);
+const niceMax=v=>{const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,2,2.5,3,4,5,6,8,10]) if(m*p>=v) return m*p;return 10*p};
+const F=(text,key)=>'<span class="fig" tabindex="0" data-def="'+key+'">'+text+"</span>";
+const T_MI=D.trends.months.map(mi), MI0=T_MI[0], MI1=mi(D.partial);       // timeline runs to the partial month so the Like lane shows it
+const W_MI=D.wiki.months.map(mi);
+const SURVEY_X=y=>y*12+6;
+const REDUCED=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const APPM=new Map(D.app.months.map(r=>[mi(r.m),r]));
+const S={a:"Notion",b:null,scale:"raw",resp:"prof",wiki:false,season:false,mi:mi(D.facts.defaultMarker),theme:"all",act:null,ret:null};
+const sel=()=>S.b?[S.a,S.b]:[S.a];
+let DRAG=null,PRAF=0,CUR=null,RAF=0,ANIM=0;
+
+/* ================= tooltip ================= */
+const tip=$("#tip");
+function showTip(html,x,y){
+  tip.innerHTML=html;tip.style.opacity=1;
+  const w=tip.offsetWidth,h=tip.offsetHeight;let px=x+14,py=y+14;
+  if(px+w>innerWidth-8)px=x-w-14;if(px<8)px=8;if(py+h>innerHeight-8)py=y-h-14;if(py<8)py=8;
+  tip.style.transform="translate("+px+"px,"+py+"px)";
+}
+const hideTip=()=>{tip.style.opacity=0};
+function defTip(k){const d=D.defs[k];return d?"<b>"+d[0]+"</b><br>"+d[2]+'<div class="s">Source: '+d[1]+"</div>":""}
+document.addEventListener("pointermove",e=>{
+  const f=e.target.closest&&e.target.closest("[data-def]");if(f){showTip(defTip(f.dataset.def),e.clientX,e.clientY);return}
+  const t=e.target.closest&&e.target.closest("[data-tip]");if(t){showTip(t.dataset.tip,e.clientX,e.clientY);return}
+  if(!e.target.closest("svg.lsvg")&&!DRAG)hideTip();
+});
+document.addEventListener("pointerdown",e=>{const f=e.target.closest&&e.target.closest("[data-def],[data-tip]");if(f)showTip(f.dataset.def?defTip(f.dataset.def):f.dataset.tip,e.clientX,e.clientY);else if(!e.target.closest("svg.lsvg"))hideTip()});
+document.addEventListener("focusin",e=>{const f=e.target.closest&&e.target.closest("[data-def],[data-tip]");if(f){const r=f.getBoundingClientRect();showTip(f.dataset.def?defTip(f.dataset.def):f.dataset.tip,r.left+r.width/2,r.top)}});
+document.addEventListener("focusout",hideTip);
+addEventListener("scroll",hideTip,{passive:true});
+
+/* ================= model (everything animated is a number in here) ================= */
+const marg=W=>{const p=W<520;return {l:p?34:44,r:p?72:98}};
+function model(){
+  const idx=S.scale==="idx",tools=sel();
+  const ser=(t,xs,ys)=>({id:t,name:t,c:ST[t].c,hex:ST[t].hex,dash:ST[t].dash,w:ST[t].w,pts:xs.map((x,i)=>({x,y:ys[i]}))});
+  const kmax=idx?niceMax(Math.max(...tools.flatMap(t=>D.trends.idx[t]))*1.06):100;
+  const know={h:178,ymax:kmax,yticks:[0,.25,.5,.75,1].map(f=>f*kmax),series:tools.map(t=>ser(t,T_MI,idx?D.trends.idx[t]:D.trends.series[t])),band:S.season?1:0};
+  const wt=tools.filter(t=>D.wiki.series[t]);
+  const wser=wt.map(t=>{const xs=[],ys=[];W_MI.forEach((x,i)=>{const v=(idx?D.wiki.idx:D.wiki.series)[t][i];if(v!=null){xs.push(x);ys.push(v)}});return ser(t,xs,ys)});
+  const wmax=wser.length?niceMax(Math.max(...wser.flatMap(s=>s.pts.map(p=>p.y)))*1.08):100;
+  const wiki={h:S.wiki?(wt.length?124:46):0,ymax:wmax,yticks:[0,.5,1].map(f=>f*wmax),series:wser,msg:wt.length?"":"No Wikipedia data for "+tools.join(" or ")};
+  const set=D.so[S.resp];
+  const useSer=tools.map(t=>ser(t,D.years.map(SURVEY_X),D.years.map(y=>idx?set.idx[t][y]:set.pct[t][y])));
+  const umax=idx?niceMax(Math.max(...useSer.flatMap(s=>s.pts.map(p=>p.y)))*1.12):70;
+  const use={h:158,ymax:umax,yticks:idx?[0,.25,.5,.75,1].map(f=>f*umax):[0,20,40,60],series:useSer};
+  const has=tools.includes("Notion");
+  const like={h:122,ymax:5,yticks:[0,1,2,3,4,5],pts:has?D.app.months.map(r=>({x:mi(r.m),y:r.avg,n:r.n,low:r.lowN})):[],msg:has?"":"No App Store data for "+tools.join(" or ")+" (the review data cover the Notion app only)"};
+  return {know,wiki,use,like};
+}
+function lerp(a,b,k){
+  if(typeof a==="number"&&typeof b==="number")return a+(b-a)*k;
+  if(Array.isArray(a)&&Array.isArray(b)){
+    if(a.length!==b.length)return b;
+    if(a.length&&a[0]&&typeof a[0]==="object"&&"id" in a[0]&&a.some((x,i)=>x.id!==b[i].id))return b;
+    return a.map((x,i)=>lerp(x,b[i],k));
+  }
+  if(a&&b&&typeof a==="object"&&typeof b==="object"){const o={};for(const key in b)o[key]=key in a?lerp(a[key],b[key],k):b[key];return o}
+  return b;
+}
+function animateTo(M){
+  cancelAnimationFrame(RAF);
+  if(!CUR||REDUCED){CUR=M;drawAll(M);return}
+  const from=CUR,t0=performance.now(),dur=480,id=++ANIM;
+  setTimeout(()=>{if(id===ANIM&&CUR!==M){cancelAnimationFrame(RAF);CUR=M;drawAll(M)}},dur+80);
+  const step=now=>{
+    const k=Math.min(1,(now-t0)/dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    CUR=k>=1?M:lerp(from,M,e);drawAll(CUR);
+    if(k<1)RAF=requestAnimationFrame(step);
+  };
+  RAF=requestAnimationFrame(step);
+}
+
+/* ================= lane drawing ================= */
+let LAY={W:600,m:{l:44,r:98},pw:458};
+function geom(kind,L){const t=8,b=kind==="like"?22:6,ph=Math.max(1,L.h-t-b);return {t,b,ph,Y:v=>t+ph-(v/L.ymax)*ph}}
+function X(i){return LAY.m.l+(i-MI0)/(MI1-MI0)*LAY.pw}
+function yearGrid(g,h,showLabels){
+  let s="";
+  for(let i=Math.ceil(MI0/12)*12;i<=MI1;i+=12) s+='<line class="grid" x1="'+X(i)+'" x2="'+X(i)+'" y1="'+g.t+'" y2="'+(g.t+g.ph)+'" style="opacity:.55"/>'+(showLabels?'<text class="ax" x="'+X(i)+'" y="'+(h-6)+'" text-anchor="middle">'+Math.floor(i/12)+"</text>":"");
+  return s;
+}
+function yAxis(L,g,fmt){
+  const W=LAY.W,m=LAY.m;let s="";
+  for(const v of L.yticks)s+='<line class="grid" x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+g.Y(v)+'" y2="'+g.Y(v)+'"'+(v===0?' style="stroke:var(--ink);stroke-width:1.5"':"")+'/><text class="ax" x="'+(m.l-6)+'" y="'+(g.Y(v)+4)+'" text-anchor="end">'+fmt(v)+"</text>";
+  return s;
+}
+function spread(labs){labs.sort((a,b)=>a.y-b.y);for(let k=1;k<labs.length;k++)if(labs[k].y<labs[k-1].y+14)labs[k].y=labs[k-1].y+14;for(let k=labs.length-2;k>=0;k--)if(labs[k].y>labs[k+1].y-14)labs[k].y=labs[k+1].y-14;return labs}
+function endLabels(labs){const W=LAY.W,m=LAY.m;return spread(labs).map(l=>'<circle cx="'+(W-m.r+8)+'" cy="'+l.y+'" r="4" fill="'+l.c+'"/><text class="lab" x="'+(W-m.r+16)+'" y="'+(l.y+4)+'" style="font-weight:'+(l.b?700:500)+'">'+esc(l.n)+"</text>").join("")}
+function lineLane(kind,L,fmt){
+  const g=geom(kind,L),m=LAY.m;let s=yearGrid(g,L.h,false)+yAxis(L,g,fmt),labs=[];
+  if(kind==="know"&&L.band>0.01){
+    for(let i=Math.ceil(MI0/12)*12;i<=MI1;i+=12)s+='<rect x="'+(X(i)-(X(1)-X(0))/2)+'" y="'+g.t+'" width="'+(X(1)-X(0))+'" height="'+g.ph+'" fill="var(--warn-line)" opacity="'+(.4*L.band)+'"/>'+(L.band>.5?'<text class="ax" x="'+X(i)+'" y="'+(g.t+10)+'" text-anchor="middle" style="font-size:10px">Jan</text>':"");
+  }
+  for(const sr of L.series){
+    if(!sr.pts.length)continue;
+    s+='<path d="'+sr.pts.map((p,k)=>(k?"L":"M")+X(p.x).toFixed(1)+" "+g.Y(p.y).toFixed(1)).join("")+'" fill="none" stroke="'+sr.c+'" stroke-width="'+sr.w+'" stroke-dasharray="'+sr.dash+'" stroke-linejoin="round" stroke-linecap="round"/>';
+    labs.push({n:sr.name,c:sr.c,y:g.Y(sr.pts[sr.pts.length-1].y),b:sr.name==="Notion"});
+  }
+  if(L.msg)s+='<text class="nodata" x="'+(m.l+8)+'" y="'+(L.h/2+4)+'">'+esc(L.msg)+"</text>";
+  return s+endLabels(labs);
+}
+function useLane(L){
+  const g=geom("use",L),idx=S.scale==="idx",k=L.series.length;let s=yearGrid(g,L.h,false)+yAxis(L,g,v=>idx?f0(v):f0(v)+"%"),labs=[];
+  const slot=(X(MI0+12)-X(MI0))*.8,bw=slot/Math.max(1,k);
+  D.years.forEach((y,yi)=>{
+    const cx=X(SURVEY_X(y));
+    s+='<rect class="gband" data-y="'+y+'" x="'+(cx-slot/2-3)+'" y="'+g.t+'" width="'+(slot+6)+'" height="'+g.ph+'" rx="4"/>';
+    L.series.forEach((sr,si)=>{
+      const p=sr.pts[yi],h=Math.max(0,p.y/L.ymax*g.ph),x=cx-slot/2+si*bw+1;
+      s+='<rect class="mk" data-lane="use" data-y="'+y+'" data-t="'+sr.id+'" x="'+x+'" y="'+(g.t+g.ph-h)+'" width="'+Math.max(2,bw-2)+'" height="'+h+'" fill="'+sr.c+'" rx="2"/>'+
+         '<text class="ax" x="'+(x+(bw-2)/2)+'" y="'+(g.t+g.ph-h-4)+'" text-anchor="middle" style="font-size:11px;font-weight:650;fill:var(--ink)">'+(idx?f0(p.y):f1(p.y)+"%")+"</text>";
+      if(yi===D.years.length-1)labs.push({n:sr.name,c:sr.c,y:g.Y(p.y)-2,b:sr.name==="Notion"});
+    });
+  });
+  return s+endLabels(labs);
+}
+function likeLane(L){
+  const g=geom("like",L),W=LAY.W,m=LAY.m;let s='<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--bar)" stroke-width="3"/></pattern></defs>'+yearGrid(g,L.h,true)+yAxis(L,g,f0);
+  const bw=Math.max(3,(X(1)-X(0))*.74);
+  for(const p of L.pts){
+    const h=p.y/5*g.ph,x=X(p.x)-bw/2;
+    s+='<rect class="mk" data-lane="like" data-i="'+p.x+'" x="'+x+'" y="'+(g.t+g.ph-h)+'" width="'+bw+'" height="'+h+'" fill="'+(p.low?"url(#hatch)":"var(--bar)")+'" stroke="var(--bar)" stroke-width="'+(p.low?1:0)+'" rx="1.5"/>';
+  }
+  if(L.msg)s+='<text class="nodata" x="'+(m.l+8)+'" y="'+(g.t+g.ph/2)+'">'+esc(L.msg)+"</text>";
+  else s+='<text class="ax" x="'+(W-m.r+8)+'" y="'+(g.t+g.ph/2)+'" style="font-size:11px">Notion app</text><text class="ax" x="'+(W-m.r+8)+'" y="'+(g.t+g.ph/2+13)+'" style="font-size:11px">hatched: n &lt; '+D.facts.lowN+"</text>";
+  return s;
+}
+
+function addBands(){
+  const C=D.coverage,pair=[
+    {from:mi(C.useFrom),to:mi(C.useTo)+1,col:"var(--accent)",op:.09,lab:"Know vs Use comparable: "+C.useYears[0]+"\u2013"+C.useYears[C.useYears.length-1],lanes:{know:"bottom",use:"top"}},
+    {from:mi(C.like.from),to:mi(C.like.fullTo)+1,col:"var(--good)",op:.12,lab:"Know vs Like comparable: "+miLabel(mi(C.like.from))+" to "+miLabel(mi(C.like.fullTo)),lanes:{know:"bottom",like:"top"}}
+  ];
+  $$("svg.lsvg").forEach(svg=>{
+    const k=svg.dataset.lane,h=svg.viewBox.baseVal.height;let s="";
+    pair.forEach(w=>{
+      if(!(k in w.lanes))return;
+      const a=Math.max(LAY.m.l,X(w.from)),b=Math.min(LAY.W-LAY.m.r,X(w.to));if(b-a<2)return;
+      s+='<rect class="cband" x="'+a+'" y="0" width="'+(b-a)+'" height="'+h+'" rx="3" fill="'+w.col+'" opacity="'+w.op+'" style="pointer-events:none"/>';
+      const small=(b-a)<230;
+      s+='<text class="cbtxt" x="'+(a+4)+'" y="'+(w.lanes[k]==="top"?13:h-12)+'" style="pointer-events:none">'+esc(small?w.lab.split(" comparable")[0].split(":")[0]:w.lab)+"</text>";
+    });
+    if(s)svg.insertAdjacentHTML("afterbegin",s);
+  });
+}
+function drawAll(M){
+  const W=Math.max(280,Math.floor($("#tl").clientWidth)),mg=marg(W);LAY={W,m:mg,pw:W-mg.l-mg.r};
+  const fmtK=v=>v>=1000?(v/1000)+"k":f0(v);
+  const put=(k,inner,h)=>{$("#lane-"+k+" .lanebody").innerHTML=h<1?"":'<svg class="lsvg" data-lane="'+k+'" viewBox="0 0 '+W+" "+h+'" style="height:'+h+'px" role="img" aria-label="'+k+' lane">'+inner+"</svg>"};
+  put("know",lineLane("know",M.know,f0),M.know.h);
+  $("#lane-wiki").hidden=M.wiki.h<1&&!S.wiki;put("wiki",lineLane("wiki",M.wiki,fmtK),M.wiki.h);
+  put("use",useLane(M.use),M.use.h);
+  put("like",likeLane(M.like),M.like.h);
+  addBands();
+  updateScrub();
+}
+
+/* ================= scrubber ================= */
+const clampMi=i=>Math.max(MI0,Math.min(MI1,Math.round(i)));
+function setMi(i){S.mi=clampMi(i);updateScrub()}
+function nearestSurvey(i){
+  const y0=Math.floor(i/12);if(D.years.includes(y0))return {y:y0,exact:true};
+  let best=D.years[0];for(const y of D.years)if(Math.abs(SURVEY_X(y)-i)<Math.abs(SURVEY_X(best)-i))best=y;return {y:best,exact:false};
+}
+function updateScrub(){
+  const x=LAY.m.l+(S.mi-MI0)/(MI1-MI0)*LAY.pw;
+  $("#scrub").style.left=x+"px";
+  const h=$("#handle");h.textContent="◂ "+miLabel(S.mi)+" ▸";h.setAttribute("aria-valuemin",MI0);h.setAttribute("aria-valuemax",MI1);h.setAttribute("aria-valuenow",S.mi);h.setAttribute("aria-valuetext",miLabel(S.mi));
+  const ns=nearestSurvey(S.mi).y;
+  $$(".gband").forEach(b=>b.classList.toggle("on",+b.dataset.y===ns));
+  $$("rect[data-lane=like]").forEach(b=>b.classList.toggle("cur",+b.dataset.i===S.mi));
+  $$(".vb-col").forEach(c=>c.classList.toggle("cur",+c.dataset.i===S.mi));
+  renderPanels();
+}
+function eventMonth(e,svg){const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*(LAY.W/r.width);return clampMi(MI0+(px-LAY.m.l)/LAY.pw*(MI1-MI0))}
+const laneOf=e=>e.target.closest&&e.target.closest("svg.lsvg");
+const tl=$("#tl");
+tl.addEventListener("pointerdown",e=>{
+  const svg=laneOf(e),isH=e.target.closest("#handle");
+  if(!svg&&!isH)return;
+  DRAG={x:e.clientX,y:e.clientY,moved:false,svg:svg,ref:svg||$("#lane-know svg"),target:e.target};
+  if(svg)setMi(eventMonth(e,svg));
+  tl.setPointerCapture(e.pointerId);hideTip();
+});
+tl.addEventListener("pointermove",e=>{
+  if(DRAG){
+    if(Math.hypot(e.clientX-DRAG.x,e.clientY-DRAG.y)>4)DRAG.moved=true;
+    setMi(eventMonth(e,DRAG.ref));hideTip();return;
+  }
+  const svg=laneOf(e);if(svg)hoverTip(svg,e);else if(!e.target.closest("[data-def],[data-tip]"))hideTip();
+});
+tl.addEventListener("pointerup",e=>{
+  const d=DRAG;DRAG=null;if(!d)return;
+  if(d.svg&&!d.moved)openFromLane(d.svg.dataset.lane,e,d.svg,d.target);
+});
+tl.addEventListener("pointercancel",()=>{DRAG=null});
+tl.addEventListener("pointerleave",()=>{if(!DRAG)hideTip()});
+$("#handle").addEventListener("keydown",e=>{
+  const st=(e.shiftKey?12:1)*(e.key==="ArrowRight"||e.key==="ArrowUp"?1:e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:0);
+  if(st){e.preventDefault();setMi(S.mi+st)}
+  else if(e.key==="Home"){e.preventDefault();setMi(MI0)}else if(e.key==="End"){e.preventDefault();setMi(MI1)}
+  else if(e.key==="Enter"||e.key===" "){e.preventDefault();openEvidence("know",{i:S.mi,t:S.a})}
+});
+
+/* ================= values at a point ================= */
+const tIdx=new Map(T_MI.map((x,i)=>[x,i])),wIdx=new Map(W_MI.map((x,i)=>[x,i]));
+const kVal=(t,i)=>tIdx.has(i)?D.trends.series[t][tIdx.get(i)]:null;
+const kIdx=(t,i)=>tIdx.has(i)?D.trends.idx[t][tIdx.get(i)]:null;
+const wVal=(t,i)=>D.wiki.series[t]&&wIdx.has(i)?D.wiki.series[t][wIdx.get(i)]:null;
+const wIdxV=(t,i)=>D.wiki.idx[t]&&wIdx.has(i)?D.wiki.idx[t][wIdx.get(i)]:null;
+function hoverTip(svg,e){
+  const lane=svg.dataset.lane,i=eventMonth(e,svg),tools=sel(),idx=S.scale==="idx";
+  const sw=t=>'<i class="sw" style="background:'+ST[t].hex+'"></i>'+t;
+  let h="<b>"+miLabel(i)+"</b>";
+  if(lane==="know"){
+    h+=tools.map(t=>{const v=kVal(t,i);return '<div class="r"><span>'+sw(t)+"</span><b>"+(v==null?"partial month, excluded":(idx?f0(kIdx(t,i))+" (indexed) · raw "+v:v))+"</b></div>"}).join("");
+  }else if(lane==="wiki"){
+    h+=tools.map(t=>{const v=wVal(t,i);return '<div class="r"><span>'+sw(t)+"</span><b>"+(v==null?"no data":fi(v)+" views")+"</b></div>"}).join("");
+  }else if(lane==="use"){
+    const ns=nearestSurvey(i),near=Math.abs(SURVEY_X(ns.y)-i)<=8,set=D.so[S.resp];
+    h=near?"<b>"+ns.y+" survey</b> · n = "+fi(set.n[ns.y])+tools.map(t=>'<div class="r"><span>'+sw(t)+"</span><b>"+f1(set.pct[t][ns.y])+"%</b></div>").join(""):"<b>"+miLabel(i)+'</b><div class="s">No survey here. Survey years: '+D.years.join(", ")+". Click for the nearest.</div>";
+  }else{
+    const r=APPM.get(i);
+    h+=!tools.includes("Notion")?'<div class="s">No App Store data for '+tools.join(" or ")+".</div>":r?'<div class="r"><span>Average rating</span><b>'+f2(r.avg)+'</b></div><div class="r"><span>Reviews (n)</span><b>'+r.n+(r.lowN?" · low confidence":"")+"</b></div>":'<div class="s">No review data this month (data cover 22 Feb – 16 Nov 2026).</div>';
+  }
+  showTip(h,e.clientX,e.clientY);
+}
+
+/* ================= panels ================= */
+const colHTML=(t,body)=>'<div class="col" style="--c:'+ST[t].c+'"><div class="who">'+t+"</div>"+body+"</div>";
+function knowBody(t){
+  const i=S.mi,idx=S.scale==="idx",v=kVal(t,i),y=Math.floor(i/12),ym=D.ymeta[t][y],se=D.season[t];
+  if(v==null)return '<div class="nodata">'+miLabel(i)+" is a partial month in the source. It is excluded, not estimated.</div>";
+  let h='<div class="big">'+F(idx?f0(kIdx(t,i)):v,idx?"idx2023":"trend_idx")+"<small>"+(idx?"indexed, 2023 = 100":"index, 0–100")+"</small></div>";
+  h+='<p class="sub">'+(idx?"Raw index <b>"+v+"</b>. ":"")+(y===2021?"Only Nov–Dec 2021 are in the data":y+" yearly average "+F(f1(ym.avg),"trend_avg")+(ym.n<12?" ("+ym.n+" months so far)":""))+".</p>";
+  if(S.season)h+='<p class="sub"><b>Seasonality:</b> Januaries average '+F(f1(se.jan),"season")+" vs "+F(f1(se.other),"season")+" in other months ("+f1(se.ratio)+"×)"+(i%12===0?"; this month is a January":"")+".</p>";
+  if(S.wiki){const w=D.wiki.series[t]?wVal(t,i):undefined;h+='<p class="sub"><b>Wikipedia (secondary):</b> '+(w===undefined?"no data for "+t:w==null?"no data for "+miLabel(i):F(fi(w),"wiki_views")+" views")+".</p>"}
+  return h;
+}
+function useBody(t){
+  const ns=nearestSurvey(S.mi),y=ns.y,set=D.so[S.resp],idx=S.scale==="idx",lab=S.resp==="prof"?"professional developers":"all respondents";
+  let h=ns.exact?'<p class="sub" style="margin:0 0 4px"><b>'+y+" survey</b> (the survey year of this month)</p>":'<div class="nodata" style="margin-bottom:6px">No survey for '+Math.floor(S.mi/12)+". Showing the nearest, <b>"+y+"</b>, as is. It is not interpolated to this month.</div>";
+  h+='<div class="big">'+F(idx?f0(set.idx[t][y]):f1(set.pct[t][y])+"%",idx?"idx2023":"so_pct")+"<small>"+(idx?"indexed, 2023 = 100":"use it regularly")+"</small></div>";
+  h+='<p class="sub">'+(idx?"Raw share <b>"+f1(set.pct[t][y])+"%</b>. ":"")+"Among <b>"+lab+"</b>, n = "+F(fi(set.n[y]),"so_n")+" ("+fi(set.count[t][y])+" selected "+t+").</p>";
+  h+='<p class="sub">2023→2025: '+F(sg(set.pp[t],1)+" pp","so_chg")+" ("+sg(set.rel[t],0)+"% relative).</p>";
+  return h;
+}
+function likeBody(t){
+  if(t!=="Notion")return '<div class="nodata">No App Store data for '+t+". The review data cover the Notion app only.</div>";
+  const r=APPM.get(S.mi);
+  if(!r)return '<div class="nodata">No review data for '+miLabel(S.mi)+". The reviews cover 22 Feb – 16 Nov 2026 only. Nothing is estimated.</div>";
+  let h='<div class="big">'+F(f2(r.avg),"app_avg")+"<small>average rating</small></div>";
+  h+='<p class="sub">From <b>n = '+F(r.n,"app_n")+"</b> reviews in "+miLabel(S.mi)+(r.m==="2026-11"?" (to the 16th)":r.m==="2026-02"?" (from the 22nd)":"")+"; "+F(r.low+"%","app_low")+" were 1–2 stars.</p>";
+  if(r.lowN)h+='<p class="sub" style="color:var(--warn)"><b>Low confidence:</b> fewer than '+D.facts.lowN+" reviews this month.</p>";
+  if(S.theme==="mentions_ai")h+='<p class="sub">AI mentioned in <b>'+r.ai+" of "+r.n+"</b> ("+f0(r.ai/r.n*100)+"%).</p>";
+  return h;
+}
+function renderPanels(){
+  const tools=sel(),mk=(title,kind,fn)=>'<div class="card pn"><h3>'+title+" · "+miLabel(S.mi)+"</h3>"+tools.map(t=>colHTML(t,fn(t))).join("")+'<button class="nbtn" data-evb="'+kind+'">How was this measured?</button></div>';
+  $("#panels").innerHTML=mk("Know","know",knowBody)+mk("Use","use",useBody)+mk("Like","like",likeBody);
+}
+
+/* ================= evidence cards ================= */
+const evEl=$("#ev");let evReturn=null;
+const dl=rows=>"<dl>"+rows.map(r=>"<dt>"+r[0]+"</dt><dd"+(r[0].startsWith("What it")?' class="cant"':"")+">"+r[1]+"</dd>").join("")+"</dl>";
+function openEvidence(kind,o){
+  let title,rows;const t=o.t||S.a,i=o.i??S.mi,idx=S.scale==="idx";
+  if(kind==="know"){
+    const v=kVal(t,i);
+    title=t+" · search interest · "+miLabel(i);
+    rows=[["What was measured",v==null?miLabel(i)+" is a partial month; the source value is excluded.":"Relative US Google search interest for "+t+" in "+miLabel(i)+": <b>"+v+"</b> on a 0–100 index"+(idx?" (indexed view: <b>"+f0(kIdx(t,i))+"</b>)":"")+"."],
+      ["How","Google Trends monthly series, one query comparing five tools. 100 is the highest tool-month in the query ("+miLabel(mi(D.facts.peak.m))+", Notion). The partial month "+miLabel(MI1)+" is excluded from every figure."],
+      ["Sample size","Not published by Google. The values are a relative index, not search counts."],
+      ["What it cannot say","How many people searched, who they were, whether they wanted to use the product, or whether anyone converted. Seasonality is not removed (Januaries run high)."],
+      ["Source","google_trends_us_5y.csv"]];
+  }else if(kind==="wiki"){
+    const w=wVal(t,i);title=t+" · Wikipedia views · "+miLabel(i);
+    rows=[["What was measured",w==null?"No Wikipedia data for "+t+" in "+miLabel(i)+".":"English Wikipedia page views for "+t+" in "+miLabel(i)+": <b>"+fi(w)+"</b>."],
+      ["How","Monthly page-view counts from wikipedia_pageviews_monthly.csv. Notion starts "+miLabel(mi(D.wikiStart))+" because of an unexplained jump that month."],
+      ["Sample size","A count of page views, not a sample. Bot filtering is not stated in the file."],
+      ["What it cannot say","Secondary evidence only. Jira's views fall too, which suggests a site-wide trend, so a fall here is not evidence about "+t+" alone."],
+      ["Source","wikipedia_pageviews_monthly.csv"]];
+  }else if(kind==="use"){
+    const ns=nearestSurvey(i),y=o.y||ns.y,set=D.so[S.resp],lab=S.resp==="prof"?"professional developers":"all respondents";
+    title=t+" · developer use · "+y+" survey";
+    rows=[["What was measured","Share of "+lab+" who said they used "+t+" regularly in the past year: <b>"+f1(set.pct[t][y])+"%</b> ("+fi(set.count[t][y])+" of "+fi(set.n[y])+")."+(idx?" Indexed to 2023: <b>"+f0(set.idx[t][y])+"</b>.":"")+(ns.exact||o.y?"":" Nearest survey to "+miLabel(i)+"; not interpolated.")],
+      ["How","Stack Overflow Developer Survey, question on collaborative work management and/or code documentation tools used regularly in the past year. Multiple answers allowed; the share is of respondents to the question."],
+      ["Sample size","n = <b>"+fi(set.n[y])+"</b> "+lab+" in "+y+" ("+D.years.map(yy=>yy+": "+fi(set.n[yy])).join(" · ")+")."],
+      ["What it cannot say","Anything about non-developers, US-only behaviour (the survey is global), or conversion. Respondents are self-selected and their number fell each year, so the mix may have changed. There is no 2026 survey."],
+      ["Source","StackExchange/Survey archive, technology.json, key OfficeStackAsync ("+(S.resp==="prof"?"dataset OfficeStackAsync_prof":"all respondents")+")"]];
+  }else{
+    const r=APPM.get(i);title="Notion app · App Store rating · "+miLabel(i);
+    rows=[["What was measured",r?"Average star rating of reviews posted in "+miLabel(i)+": <b>"+f2(r.avg)+"</b>; "+r.low+"% were 1–2 stars.":"No review data for "+miLabel(i)+". The reviews cover 22 Feb – 16 Nov 2026."],
+      ["How","Aggregates from the latest 500 US iPhone App Store reviews, grouped by month and tagged by keyword."],
+      ["Sample size",r?"n = <b>"+r.n+"</b> reviews that month"+(r.lowN?" (<b>low confidence</b>: under "+D.facts.lowN+")":"")+"; 500 in total.":"500 reviews in total, none in this month."],
+      ["What it cannot say","Android, web or desktop users, non-US users, or people who did not review. The latest-500 sample skews to strong opinions. A keyword tag means \"mentioned\", not \"complained about\". It cannot say why ratings moved."],
+      ["Source","appstore_reviews_by_month.csv, appstore_review_summary.csv"]];
+  }
+  evReturn=document.activeElement;
+  evEl.innerHTML='<button class="x" aria-label="Close evidence card">×</button><h3>'+esc(title)+"</h3>"+dl(rows);
+  evEl.classList.add("open");evEl.focus({preventScroll:true});
+}
+function closeEv(){evEl.classList.remove("open");if(evReturn&&evReturn.focus&&document.contains(evReturn))evReturn.focus({preventScroll:true})}
+evEl.addEventListener("click",e=>{if(e.target.closest(".x"))closeEv()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&evEl.classList.contains("open"))closeEv()});
+function openFromLane(lane,e,svg,target){
+  const i=eventMonth(e,svg),tools=sel();
+  if(lane==="know"||lane==="wiki"){
+    const g=geom(lane,CUR[lane]),r=svg.getBoundingClientRect(),py=(e.clientY-r.top)*(CUR[lane].h/r.height);
+    let best=tools[0],bd=1e9;
+    for(const t of tools){const v=lane==="know"?(S.scale==="idx"?kIdx(t,i):kVal(t,i)):(S.scale==="idx"?wIdxV(t,i):wVal(t,i));if(v==null)continue;const d=Math.abs(g.Y(v)-py);if(d<bd){bd=d;best=t}}
+    openEvidence(lane,{i,t:best});
+  }else if(lane==="use"){
+    const mk=target.closest&&target.closest("[data-t]");
+    if(mk)openEvidence("use",{i,t:mk.dataset.t,y:+mk.dataset.y});
+    else openEvidence("use",{i,t:tools[0],y:nearestSurvey(i).y});
+  }else openEvidence("like",{i,t:"Notion"});
+}
+
+/* ================= controls ================= */
+function renderChips(){
+  const opt=(v,l,sel,dis)=>'<option value="'+v+'"'+(sel?" selected":"")+(dis?" disabled":"")+">"+l+"</option>";
+  $("#selA").innerHTML=TOOLS.map(t=>opt(t,t,S.a===t)).join("");
+  $("#selB").innerHTML=opt("","None",S.b===null)+TOOLS.map(t=>opt(t,t,S.b===t,t===S.a)).join("");
+  for(const [id,t] of [["lblA",S.a],["lblB",S.b]]){const l=$("#"+id);l.style.setProperty("--c",t?ST[t].c:"var(--line)");l.style.setProperty("--ls",t?ST[t].ls:"solid")}
+  const lab={scale:["Scale: Raw","Scale: Indexed"],resp:["Respondents: Pro devs","Respondents: All"],wiki:["Wikipedia: Off","Wikipedia: On"],season:["Seasonality: Off","Seasonality: On"]};
+  const on={scale:S.scale==="idx",resp:S.resp==="all",wiki:S.wiki,season:S.season};
+  $$(".tg").forEach(b=>{const k=b.dataset.t;b.setAttribute("aria-pressed",String(on[k]));b.textContent=lab[k][on[k]?1:0]});
+}
+function refresh(){renderChips();renderAgree();animateTo(model());renderPanels();renderThemes();updateScrub()}
+document.addEventListener("change",e=>{
+  if(e.target.id==="selA"){S.a=e.target.value;if(S.b===S.a)S.b=null;refresh()}
+  else if(e.target.id==="selB"){S.b=e.target.value||null;refresh()}
+});
+document.addEventListener("click",e=>{
+  let b;
+  if(b=e.target.closest(".tg")){const k=b.dataset.t,on=b.getAttribute("aria-pressed")!=="true";
+    if(k==="scale")S.scale=on?"idx":"raw";else if(k==="resp")S.resp=on?"all":"prof";else if(k==="wiki")S.wiki=on;else S.season=on;refresh();return}
+  if(b=e.target.closest("[data-evb]")){openEvidence(b.dataset.evb,{});return}
+  if(b=e.target.closest(".theme")){S.theme=b.dataset.th;renderThemes();renderPanels();return}
+  if(b=e.target.closest("#qAct button")){S.act=b.dataset.ans;renderDecide();return}
+  if(b=e.target.closest("#qRet button")){S.ret=b.dataset.ans;renderDecide();return}
+  if(b=e.target.closest(".limit>button")){const o=document.getElementById(b.getAttribute("aria-controls")).classList.toggle("open");b.setAttribute("aria-expanded",String(o));return}
+  if(e.target.closest("#themeBtn")){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"}
+});
+
+/* ================= agreement strip ================= */
+const dir=x=>x>5?"up":x<-5?"down":"flat";
+const ARROW={up:"↑",down:"↓",flat:"→"};
+function renderAgree(){
+  const set=D.so[S.resp];
+  $("#agree").innerHTML=sel().map(t=>{
+    const kc=D.knowChg[t],ur=set.rel[t],kd=dir(kc),ud=dir(ur),hasLike=t==="Notion",ld="down";
+    const pk='<span class="pill '+kd+'">Know <b>'+ARROW[kd]+"</b> "+F(sg(kc)+"%","trend_chg")+" search, 2023→2025</span>";
+    const pu='<span class="pill '+ud+'">Use <b>'+ARROW[ud]+"</b> "+F(sg(set.pp[t],1)+" pp","so_chg")+" ("+(S.resp==="prof"?"professional devs":"all respondents")+"), 2023→2025</span>";
+    const pl=hasLike?'<span class="pill down">Like <b>↓</b> '+F(f2(D.facts.jun),"app_avg")+" → "+F(f2(D.facts.oct),"app_avg")+", Jun→Oct 2026</span>":'<span class="pill nd">Like: no App Store data for '+t+"</span>";
+    const v=hasLike?(kd===ud&&ud===ld?"<b>The three layers agree.</b>":"<b>The three layers do not agree</b> (different periods and populations, so this suggests a mismatch, not a cause)."):"Two layers only: the review data cover the Notion app alone.";
+    return '<div class="arow"><div class="nm" style="--c:'+ST[t].c+";--ls:"+ST[t].ls+'"><i></i>'+t+'</div><div class="pills">'+pk+pu+pl+'</div><div class="verdict">'+v+"</div></div>";
+  }).join("");
+}
+
+/* ================= themes ================= */
+function renderThemes(){
+  const A=D.app.all,rows=[{key:"all",name:"All reviews",n:A.n,avg:A.avg,share:100}].concat(D.app.themes),hasN=sel().includes("Notion");
+  $("#themesNote").innerHTML=hasN?"":'<p class="note" style="margin:8px 0 0">The selected tool has no App Store data here; the review data cover the Notion app only. Shown for reference.</p>';
+  $("#themeList").innerHTML=rows.map(t=>'<button class="theme'+(hasN?"":" dim")+'" data-th="'+t.key+'" aria-pressed="'+(S.theme===t.key)+'"><div class="top"><span>'+t.name+"</span><span>"+(t.key==="all"?"all "+t.n+" reviews":f1(t.share)+"% of reviews · n = "+t.n)+'</span></div><div class="tr"><div class="bar" style="width:'+(t.avg/5*100)+'%"></div><span class="val" style="left:calc('+(t.avg/5*100)+'% + 6px)">'+f2(t.avg)+'</span><div class="base" style="left:'+(A.avg/5*100)+'%"></div></div></button>').join("");
+  const t=S.theme==="all"?{name:"All reviews",n:A.n,avg:A.avg,low:A.low,share:100,cmp:null}:D.app.themes.find(x=>x.key===S.theme);
+  const ai=S.theme==="mentions_ai",M=D.app.months,n=M.length;
+  let grid="",yl="",cols="",xl="",aix="";
+  [0,1,2,3,4,5].forEach(v=>{const b=v/5*100;grid+='<div class="gl" style="bottom:'+b+'%"></div>';yl+='<span style="bottom:'+b+'%">'+v+"</span>"});
+  for(const r of M){
+    const mon=MON[+r.m.slice(5)-1],tp="<b>"+mon+" 2026</b><br>Average rating <b>"+f2(r.avg)+"</b> · n = <b>"+r.n+"</b>"+(r.lowN?" <i>(low confidence)</i>":"")+"<br>"+r.low+"% were 1–2 stars<br>AI mentioned in "+r.ai+" of "+r.n;
+    cols+='<div class="vb-col'+(mi(r.m)===S.mi?" cur":"")+'" data-i="'+mi(r.m)+'" tabindex="0" data-tip="'+esc(tp)+'"><div class="vb-bar'+(r.lowN?" low":"")+'" style="height:'+(r.avg/5*100)+'%"><span class="vb-v">'+f2(r.avg)+"</span></div></div>";
+    xl+="<div>"+mon+'<small class="'+(r.lowN?"lown":"")+'">n='+r.n+"</small></div>";
+    aix+="<span>"+f0(r.ai/r.n*100)+"%</span>";
+  }
+  $("#themePanel").innerHTML='<h3 style="margin:0 0 4px;font-size:17px">'+t.name+"</h3>"+
+    '<div class="stats"><div class="stat"><b>'+(S.theme==="all"?t.n:F(f1(t.share)+"%","theme_share"))+"</b><span>"+(S.theme==="all"?"reviews in sample":"of reviews mention it")+'</span></div><div class="stat"><b>'+F(f2(t.avg),"theme_avg")+'</b><span>average rating</span></div><div class="stat"><b>'+F(t.low+"%","app_low")+"</b><span>are 1–2 stars</span></div></div>"+
+    '<p class="note" style="margin:2px 0 0">'+(S.theme==="all"?"All "+t.n+" reviews, the baseline.":"<b>n = "+t.n+".</b> "+(t.cmp?"Reviews that don't mention it: "+f2(t.cmp.avg)+" stars, "+t.cmp.low+"% 1–2 star (n = "+t.cmp.n+").":"No comparison group is in the data; against all reviews ("+f2(A.avg)+") this group is "+f2(Math.abs(t.avg-A.avg))+" stars "+(t.avg<A.avg?"lower":"higher")+"."))+' "Mention" is a tag, not a complaint.</p>'+
+    '<div class="vb"><div class="vb-y">'+yl+'</div><div class="vb-plot">'+grid+'<div class="vb-cols" style="--n:'+n+'">'+cols+'</div></div></div><div class="vb-xl"><span></span><div style="--n:'+n+'">'+xl+"</div></div>"+
+    (ai?'<div class="aitxt" style="margin-top:2px"><span></span><div style="--n:'+n+'">'+aix+'</div></div><p class="note" style="margin:2px 0 0">Row under the bars: share of each month\'s reviews mentioning AI.</p>':'<p class="note" style="margin:6px 0 0">Monthly counts by theme are not in the data, except AI. Bars show the month\'s overall rating; the shaded column is the marker month.</p>')+
+    '<div class="legend"><span><i class="sq"></i>At least '+D.facts.lowN+' reviews</span><span><i class="sq low"></i>Low confidence: fewer than '+D.facts.lowN+" reviews</span></div>";
+}
+
+/* ================= decision explorer ================= */
+const OUT={
+  HH:{lead:"Your product keeps people once they arrive. Nothing in the public evidence argues for holding back acquisition.",dest:{acq:["sup","Supported"],conv:["na","Cannot rank"],prod:["hold","Maintain"]},checks:["Watch whether activation and retention hold as volume grows; new audiences can behave differently.","Measure conversion from visit to active user: no source here covers it."]},
+  LH:{lead:"People who get in stay, but too few get started. The evidence suggests fixing the first-run experience before buying more traffic.",dest:{acq:["hold","Hold"],conv:["na","Cannot rank"],prod:["sup","Supported"]},checks:["Find where new users stall before their first key action.","Compare activation by channel to see whether some audiences start and others don't."]},
+  HL:{lead:"People start but don't stay. The public data suggests looking at product experience, especially mobile speed and stability, before more acquisition.",dest:{acq:["hold","Hold"],conv:["na","Cannot rank"],prod:["sup","Supported"]},checks:["Split 7-day retention by platform; compare mobile with desktop.","Look at your own store reviews for performance and bug themes."]},
+  LL:{lead:"Both signals are weak, so extra acquisition would mostly feed a leaky funnel. The evidence suggests onboarding first, then mobile experience.",dest:{acq:["hold","Hold"],conv:["na","Cannot rank"],prod:["sup","Supported"]},checks:["Start with the onboarding step where most new users drop.","Then check retention on mobile, where review themes point to performance."]}
+};
+function renderDecide(){
+  $$("#qAct button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ans===S.act)));
+  $$("#qRet button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ans===S.ret)));
+  const key=S.act&&S.ret?S.act+S.ret:null,cell=(a,r,t)=>'<div class="'+(key===a+r?"on":"")+'">'+t+"</div>";
+  $("#matrix").innerHTML='<div class="h"></div><div class="h">Retention healthy</div><div class="h">Retention low</div><div class="h">Activation healthy</div>'+cell("H","H","Acquisition has room")+cell("H","L","Product experience first")+'<div class="h">Activation low</div>'+cell("L","H","Onboarding first")+cell("L","L","Onboarding, then mobile");
+  const R=$("#result");
+  if(!key){R.innerHTML='<div class="next">Choose both answers to see which direction the public evidence supports and what to check next.</div>';return}
+  const o=OUT[key],P=D.app.themes[0],F0=D.facts;
+  const dest=[["Awareness / acquisition","acq","Search interest is up on yearly averages, but developer use is roughly flat."],["Conversion","conv","No source here measures conversion, so it cannot be ranked."],["Product experience (onboarding, mobile)","prod","Reviews mentioning performance or bugs average "+F(f2(P.avg),"theme_avg")+" stars."]];
+  R.innerHTML='<p style="margin:4px 0 10px;font-size:15.5px">'+o.lead+'</p><div class="dest">'+dest.map(d=>'<div class="d"><h4>'+d[0]+'</h4><span class="tag '+o.dest[d[1]][0]+'">'+o.dest[d[1]][1]+"</span><p>"+d[2]+"</p></div>").join("")+'</div><div class="next"><b>Check next</b><ul>'+o.checks.map(c=>"<li>"+c+"</li>").join("")+"</ul></div>"+
+    '<div class="evl"><a href="#compare">Search '+F(sg(F0.attnChg)+"%","trend_chg")+" vs use "+F(sg(F0.usePp,1)+" pp","so_chg")+'</a><a href="#themes">Rating '+F(f2(F0.jun),"app_avg")+" → "+F(f2(F0.oct),"app_avg")+"</a></div>";
+}
+
+/* ================= limits chips ================= */
+const LIM={
+  know:["Google Trends is a relative index inside one query, not search counts, and is not adjusted for seasonality.","Searching for a tool is not the same as intending to use it.","No conversion rate and no non-developer split."],
+  wiki:["Secondary evidence: Jira's views fall too, which suggests a site-wide trend.","Notion's series starts "+miLabel(mi(D.wikiStart))+" because of an unexplained jump that month.","Page views do not show use."],
+  use:["Developers only: nothing on non-developer users.","The survey is global; search interest is US. Respondent counts fell each year.","No 2026 survey; there is no use data after 2025."],
+  like:["iPhone, US, latest 500 reviews: skews to strong opinions; excludes other platforms.","Keyword tags mean \"mentioned\", not \"complained about\".","Hatched months have fewer than "+D.facts.lowN+" reviews. The lane covers Feb–Nov 2026 only."]
+};
+function renderLimits(){
+  $$("[data-limit]").forEach(e=>{const k=e.dataset.limit,id="lim-"+k;
+    e.innerHTML='<button aria-expanded="false" aria-controls="'+id+'">What this can\'t tell you ▾</button>';
+    const b=document.createElement("div");b.className="lim-body";b.id=id;b.innerHTML="<ul>"+LIM[k].map(x=>"<li>"+x+"</li>").join("")+"</ul>";
+    e.parentElement.insertAdjacentElement("afterend",b);
+  });
+}
+
+/* ================= boot ================= */
+function fillText(){
+  $$("[data-html]").forEach(e=>{const [a,b]=e.dataset.html.split(".");e.innerHTML=D.text[a][b]});
+  $("#fPartial").textContent=miLabel(MI1);$("#fWiki").textContent=miLabel(mi(D.wikiStart));
+  $("#checks").innerHTML="Integrity checks at build: "+[["monthly review counts sum to "+D.app.all.n,D.checks.monthsSumTo500],["n-weighted monthly rating = "+D.checks.weightedAvg+" (file: "+D.app.all.avg+")",Math.abs(D.checks.weightedAvg-D.app.all.avg)<.01],["monthly AI mentions sum to the AI theme count",D.checks.aiSumOk]].map(c=>(c[1]?"✓ ":"✗ ")+c[0]).join(" · ")+".";
+}
+fillText();renderLimits();renderChips();renderAgree();renderDecide();
+animateTo(model());renderPanels();renderThemes();
+let lastW=0,rf;new ResizeObserver(()=>{const w=$("#tl").clientWidth;if(w!==lastW){lastW=w;cancelAnimationFrame(rf);rf=requestAnimationFrame(()=>{cancelAnimationFrame(RAF);CUR=model();drawAll(CUR)})}}).observe($("#tl"));
+</script>
+</body>
+</html>

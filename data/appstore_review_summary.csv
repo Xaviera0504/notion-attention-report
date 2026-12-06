@@ -1,0 +1,8 @@
+group,n,avg_rating,pct_1_2_star
+all_reviews_2026-02-22_to_2026-11-16,500,3.08,45
+mentions_ai,135,2.41,59
+no_ai_mention,365,3.33,40
+mentions_performance_or_bugs,122,2.07,69
+no_performance_mention,378,3.41,37
+mentions_price,29,2.34,59
+mentions_ui_navigation,38,2.21,66
